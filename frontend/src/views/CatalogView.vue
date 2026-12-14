@@ -45,7 +45,8 @@
         <!-- Barcode scanner overlay -->
         <BarcodeScanner
           v-if="showScanner"
-          @detected="onBarcodeDetected"
+          @product-found="onProductFound"
+          @barcode-only="showScanner = false"
           @close="showScanner = false"
         />
 
@@ -229,11 +230,10 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onClickOutside } from '@vueuse/core'
-import type { iListMeta, iProduct, iUnitGroups } from '@/types'
+import type { iGlobalProduct, iListMeta, iProduct, iUnitGroups } from '@/types'
 import { fetchProducts, createProduct, updateProduct, deleteProduct } from '@/services/productService'
 import { fetchCategories } from '@/services/categoryService'
 import { fetchUnits } from '@/services/unitService'
-import { searchByBarcode } from '@/services/globalProductService'
 import { useConfirm } from '@/composables/useConfirm'
 import AlertMessage from '@/components/elements/AlertMessage.vue'
 import RowActions from '@/components/ui/RowActions.vue'
@@ -277,23 +277,14 @@ const form = ref({
   notes: '',
 })
 
-async function onBarcodeDetected(barcode: string) {
+// The scanner looks the barcode up itself; it only reports back a match.
+// A barcode without a match carries nothing the catalog form can store.
+function onProductFound(product: iGlobalProduct) {
   showScanner.value = false
   formError.value = ''
-  try {
-    const globalProduct = await searchByBarcode(barcode)
-    if (globalProduct) {
-      form.value.name = globalProduct.brand
-        ? `${globalProduct.name} ${globalProduct.brand}`
-        : globalProduct.name
-      if (globalProduct.default_unit_id) form.value.preferred_unit_id = globalProduct.default_unit_id
-      if (globalProduct.default_category_id) form.value.category_id = globalProduct.default_category_id
-    } else {
-      formError.value = t('barcode.notFound')
-    }
-  } catch {
-    formError.value = t('barcode.notFound')
-  }
+  form.value.name = product.brand ? `${product.name} ${product.brand}` : product.name
+  if (product.default_unit_id) form.value.preferred_unit_id = product.default_unit_id
+  if (product.default_category_id) form.value.category_id = product.default_category_id
 }
 
 onMounted(async () => {
