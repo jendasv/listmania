@@ -22,7 +22,9 @@ const httpsConfig =
 export default defineConfig({
   plugins: [
     vue(),
-    vueDevTools(),
+    // Opt-in: its floating button sits over the UI, which gets in the way
+    // when testing on a phone. Start the dev server with VUE_DEVTOOLS=true to get it.
+    process.env.VUE_DEVTOOLS === 'true' && vueDevTools(),
     tailwindcss(),
     checker({ vueTsc: true }),
     VitePWA({
